@@ -1,0 +1,1 @@
+The model and vocabulary are the Apache-2.0 licensed Xenova/all-MiniLM-L6-v2 quantized ONNX export of sentence-transformers/all-MiniLM-L6-v2. See https://huggingface.co/Xenova/all-MiniLM-L6-v2 and LICENSE. The file onnx/model_quantized.onnx is stored as model.onnx. Both files are unmodified. The model runs locally on the server. No remote model API or subscription is required.

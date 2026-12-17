@@ -1,0 +1,14 @@
+node_modules
+.next
+.env*
+.data
+*.tsbuildinfo
+next-env.d.ts
+
+# Local tooling, logs and credentials
+*.log
+.DS_Store
+.vercel/
+.netlify/
+*.key
+*.pem
