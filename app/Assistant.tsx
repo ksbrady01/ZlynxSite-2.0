@@ -46,35 +46,6 @@ export default function Assistant() {
   const current = turns.at(-1);
   const answer = current?.answer;
   const pending = !!current && !answer;
-  // Keep the floating launcher away from the current question controls.
-  useEffect(() => {
-    const el = launcher.current!;
-    function update() {
-      const form = document.querySelector<HTMLElement>(
-        "main:not([style*='display: none']) .inquiry",
-      );
-      if (!form || window.innerWidth > 1000) {
-        el.classList.remove("compact-orb");
-        return;
-      }
-      const rect = form.getBoundingClientRect();
-      el.classList.toggle(
-        "compact-orb",
-        rect.top < window.innerHeight - 20 &&
-          rect.bottom > window.innerHeight - 98,
-      );
-    }
-    update();
-    window.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
-    const observer = new ResizeObserver(update);
-    observer.observe(document.body);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
-    };
-  }, []);
   const chips = !current
     ? ["Explore services", "Request a quote", "Join the team", "Contact ZLynx"]
     : answer?.intent === "services"

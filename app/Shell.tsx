@@ -9,6 +9,7 @@ import {
   ArrowRight,
   ArrowUp,
   Menu,
+  Phone,
   RotateCcw,
   X,
 } from "lucide-react";
@@ -25,14 +26,20 @@ const links = [
   ["/partners", "Partners"],
 ];
 
-function Logo() {
+const lightMotion = "(max-width: 880px), (pointer: coarse)";
+const mobilePages = [...links, ["/contact", "Contact"]];
+const menuScenes = ["lead", "grounds", "floors", "team", "office", "austin"];
+
+function Logo({ dark = false }: { dark?: boolean }) {
   return (
     <span className="logo">
       <Image
         width={223}
         height={60}
         priority
-        src="/zlynx-enterprise-light.svg"
+        src={
+          dark ? "/zlynx-enterprise-dark.svg" : "/zlynx-enterprise-light.svg"
+        }
         alt="ZLynx Enterprise"
       />
     </span>
@@ -58,58 +65,81 @@ function Intro({ finish }: { finish: () => void }) {
         };
       }
       const t = gsap.timeline({ onComplete: finish });
-      t.fromTo(
-        splash.current,
-        { clipPath: "circle(0% at 50% 50%)" },
-        {
-          clipPath: "circle(76% at 50% 50%)",
-          duration: 0.52,
-          ease: "power2.out",
-        },
-        0,
-      )
-        .from(".intro-photo:first-child", { opacity: 0, duration: 0.3 }, 0)
-        .from(
-          ".intro-photo",
-          { scale: 1.07, duration: 2, stagger: 0.77, ease: "power1.out" },
-          0,
-        )
-        .from(
+      if (matchMedia(lightMotion).matches) {
+        t.from(
           ".intro-photo:not(:first-child)",
           {
-            clipPath: "polygon(100% 0, 140% 0, 100% 100%, 100% 100%)",
-            duration: 0.5,
-            stagger: 0.77,
-            ease: "power3.inOut",
-          },
-          0.72,
-        )
-        .from(
-          ".logo",
-          { opacity: 0, scale: 0.67, duration: 0.56, ease: "back.out(1.6)" },
-          0.05,
-        )
-        .from(
-          ".intro-word",
-          {
             opacity: 0,
-            yPercent: 45,
-            duration: 0.46,
-            stagger: 0.56,
-            ease: "power3.out",
+            duration: 0.38,
+            stagger: 0.64,
+            ease: "power1.inOut",
           },
-          0.17,
+          0.52,
         )
-        .to(".intro-center", { y: -24, opacity: 0, duration: 0.32 }, 2.75)
-        .to(
+          .from(".logo", { opacity: 0, y: 8, duration: 0.38 }, 0)
+          .from(
+            ".intro-word",
+            { y: 12, opacity: 0, duration: 0.38, stagger: 0.31 },
+            0.14,
+          )
+          .to(
+            splash.current,
+            { opacity: 0, duration: 0.38, ease: "power1.inOut" },
+            2,
+          );
+      } else
+        t.fromTo(
           splash.current,
+          { clipPath: "circle(0% at 50% 50%)" },
           {
-            clipPath: "circle(0% at 50% 50%)",
-            duration: 0.65,
-            ease: "power3.inOut",
+            clipPath: "circle(76% at 50% 50%)",
+            duration: 0.52,
+            ease: "power2.out",
           },
-          2.8,
-        );
+          0,
+        )
+          .from(".intro-photo:first-child", { opacity: 0, duration: 0.3 }, 0)
+          .from(
+            ".intro-photo",
+            { scale: 1.07, duration: 2, stagger: 0.77, ease: "power1.out" },
+            0,
+          )
+          .from(
+            ".intro-photo:not(:first-child)",
+            {
+              clipPath: "polygon(100% 0, 140% 0, 100% 100%, 100% 100%)",
+              duration: 0.5,
+              stagger: 0.77,
+              ease: "power3.inOut",
+            },
+            0.72,
+          )
+          .from(
+            ".logo",
+            { opacity: 0, scale: 0.67, duration: 0.56, ease: "back.out(1.6)" },
+            0.05,
+          )
+          .from(
+            ".intro-word",
+            {
+              opacity: 0,
+              yPercent: 45,
+              duration: 0.46,
+              stagger: 0.56,
+              ease: "power3.out",
+            },
+            0.17,
+          )
+          .to(".intro-center", { y: -24, opacity: 0, duration: 0.32 }, 2.75)
+          .to(
+            splash.current,
+            {
+              clipPath: "circle(0% at 50% 50%)",
+              duration: 0.65,
+              ease: "power3.inOut",
+            },
+            2.8,
+          );
       return () => {
         html.style.overflow = overflow;
         window.removeEventListener("keydown", escape);
@@ -168,29 +198,35 @@ function Intro({ finish }: { finish: () => void }) {
 export default function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const router = useRouter();
-  const [menu, setMenu] = useState(false);
+  const menu = useRef<HTMLDialogElement>(null);
+  const [menuScene, setMenuScene] = useState<number | null>(null);
+  const readBar = useRef<HTMLSpanElement>(null);
+  const lightCurtain = useRef(false);
   const [intro, setIntro] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const curtain = useRef<HTMLDivElement>(null);
   const busy = useRef(false);
 
   useEffect(() => {
+    const drawer = menu.current!;
+    const desktop = matchMedia("(min-width: 881px)");
+    function resize() {
+      if (desktop.matches) drawer.close();
+    }
     const onScroll = () => {
       setScrolled(window.scrollY > 60);
       const progress =
         window.scrollY /
         Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-      document.documentElement.style.setProperty(
-        "--read",
-        String(Math.min(progress, 1)),
-      );
+      if (readBar.current)
+        readBar.current.style.transform = `scaleX(${Math.max(0, Math.min(progress, 1))})`;
     };
-    function escape(e: KeyboardEvent) {
-      if (e.key === "Escape") setMenu(false);
-    }
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("keydown", escape);
+    window.addEventListener("resize", onScroll);
+    desktop.addEventListener("change", resize);
+    const observer = new ResizeObserver(onScroll);
+    observer.observe(document.body);
     try {
       if (
         location.pathname === "/" &&
@@ -204,7 +240,9 @@ export default function Shell({ children }: { children: ReactNode }) {
     } catch {}
     return () => {
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("keydown", escape);
+      window.removeEventListener("resize", onScroll);
+      desktop.removeEventListener("change", resize);
+      observer.disconnect();
     };
   }, []);
 
@@ -213,13 +251,19 @@ export default function Shell({ children }: { children: ReactNode }) {
       if (!busy.current) return;
       window.scrollTo({ top: 0, behavior: "instant" });
       gsap.to(curtain.current, {
-        clipPath: "circle(0% at 50% 50%)",
-        delay: 0.15,
-        duration: 0.46,
-        ease: "power3.inOut",
+        ...(lightCurtain.current
+          ? { opacity: 0, delay: 0.06, duration: 0.23, ease: "power1.out" }
+          : {
+              clipPath: "circle(0% at 50% 50%)",
+              delay: 0.15,
+              duration: 0.46,
+              ease: "power3.inOut",
+            }),
         onComplete: () => {
           busy.current = false;
-          gsap.set(curtain.current, { visibility: "hidden" });
+          gsap.set(curtain.current, {
+            clearProps: "visibility,opacity,clipPath",
+          });
         },
       });
     },
@@ -227,7 +271,7 @@ export default function Shell({ children }: { children: ReactNode }) {
   );
 
   function navigate(href: string, e: { preventDefault: () => void }) {
-    setMenu(false);
+    menu.current?.close();
     if (path === href) {
       e.preventDefault();
       window.scrollTo({ top: 0 });
@@ -237,6 +281,23 @@ export default function Shell({ children }: { children: ReactNode }) {
     e.preventDefault();
     if (busy.current) return;
     busy.current = true;
+    lightCurtain.current = matchMedia(lightMotion).matches;
+    if (lightCurtain.current) {
+      gsap
+        .timeline({ onComplete: () => router.push(href, { scroll: false }) })
+        .fromTo(
+          curtain.current,
+          { opacity: 0, visibility: "visible" },
+          { opacity: 1, duration: 0.21, ease: "power1.out" },
+        )
+        .fromTo(
+          curtain.current!.firstChild,
+          { opacity: 0, scale: 0.94 },
+          { opacity: 1, scale: 1, duration: 0.21 },
+          0.04,
+        );
+      return;
+    }
     gsap
       .timeline({ onComplete: () => router.push(href, { scroll: false }) })
       .fromTo(
@@ -275,12 +336,11 @@ export default function Shell({ children }: { children: ReactNode }) {
         <Logo />
       </div>
       <div inert={intro}>
-        <header
-          className={`${scrolled ? "scrolled" : ""} ${menu ? "opened" : ""}`}
-        >
+        <header className={scrolled ? "scrolled" : ""}>
+          <span aria-hidden className="read-bar" ref={readBar} />
           <div className="wrap flex h-full items-center justify-between">
             {pageLink("/", <Logo />, "brand-link")}
-            <nav id="main-menu" aria-label="Main navigation">
+            <nav className="desktop-menu" aria-label="Main navigation">
               {links.map(([url, label]) => pageLink(url, label, "nav-item"))}
             </nav>
             <div className="flex items-center gap-4">
@@ -293,16 +353,81 @@ export default function Shell({ children }: { children: ReactNode }) {
               )}
               <button
                 className="menu-toggle"
-                aria-label={menu ? "Close menu" : "Open menu"}
-                aria-expanded={menu}
+                aria-label="Open menu"
+                aria-haspopup="dialog"
+                aria-expanded={menuScene !== null}
                 aria-controls="main-menu"
-                onClick={() => setMenu(!menu)}
+                onClick={() => {
+                  setMenuScene(
+                    Math.max(
+                      0,
+                      mobilePages.findIndex(([href]) => href === path),
+                    ),
+                  );
+                  menu.current?.showModal();
+                }}
               >
-                {menu ? <X /> : <Menu />}
+                <Menu />
               </button>
             </div>
           </div>
         </header>
+        <dialog
+          ref={menu}
+          id="main-menu"
+          aria-label="Site menu"
+          onClose={() => setMenuScene(null)}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) menu.current?.close();
+          }}
+        >
+          <div className="drawer">
+            <div className="drawer-head">
+              <Logo dark />
+              <button
+                aria-label="Close menu"
+                onClick={() => menu.current?.close()}
+              >
+                <X />
+              </button>
+            </div>
+            <div className="drawer-body">
+              <nav aria-label="Main navigation">
+                {mobilePages.map(([url, label], i) => (
+                  <Link
+                    key={url}
+                    href={url}
+                    aria-current={path === url ? "page" : undefined}
+                    onPointerEnter={() => setMenuScene(i)}
+                    onFocus={() => setMenuScene(i)}
+                    onNavigate={(e) => navigate(url, e)}
+                  >
+                    {label} <ArrowUpRight aria-hidden />
+                  </Link>
+                ))}
+              </nav>
+              <div className="drawer-photo" aria-hidden>
+                {menuScene !== null &&
+                  menuScenes.map((name, i) => (
+                    <Image
+                      fill
+                      unoptimized
+                      key={name}
+                      src={`/${name}.webp`}
+                      alt=""
+                      className={menuScene === i ? "selected" : ""}
+                    />
+                  ))}
+                <span>Flexible. Focused. Unique.</span>
+              </div>
+            </div>
+            <div className="drawer-foot">
+              <a href="tel:+15124518828">
+                <Phone size={19} /> Call 512.451.8828
+              </a>
+            </div>
+          </div>
+        </dialog>
         {children}
         <Assistant />
         <footer className="dark-section border-t border-white/15">

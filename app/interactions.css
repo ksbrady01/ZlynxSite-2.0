@@ -277,11 +277,6 @@
 }
 
 /* The assistant uses a rotating double highlight around a stationary Z. */
-@property --glow-angle {
-  syntax: "<angle>";
-  initial-value: 0deg;
-  inherits: false;
-}
 .chat-orb {
   position: fixed;
   bottom: max(28px, env(safe-area-inset-bottom));
@@ -312,7 +307,6 @@ div[inert] .chat-orb {
   inset: 0;
   border-radius: 50%;
   background: conic-gradient(
-    from var(--glow-angle),
     #0277ff,
     #bafcff 13%,
     #fff 16%,
@@ -373,7 +367,7 @@ div[inert] .chat-orb {
 }
 @keyframes radiance {
   to {
-    --glow-angle: 360deg;
+    transform: rotate(1turn);
   }
 }
 @keyframes orb-in {
@@ -799,11 +793,6 @@ div[inert] .chat-orb {
   color: #385b82;
   font-weight: 400;
 }
-.chat-orb.compact-orb:not(.expanded) {
-  width: 42px;
-  bottom: 10px;
-  right: 9px;
-}
 @media (max-width: 1000px) {
   .cover.compact + #contact .inquiry-shell {
     order: -1;
@@ -861,5 +850,32 @@ div[inert] .chat-orb {
   }
   .light-trails {
     mask-image: linear-gradient(90deg, transparent 29%, #0003 52%, black 74%);
+  }
+}
+@media (max-width: 880px), (pointer: coarse) {
+  .step-pane {
+    --enter: 12px;
+    animation-duration: 0.27s;
+  }
+  .step-pane.prev {
+    --enter: -12px;
+  }
+  .chat-orb {
+    transition:
+      scale 0.25s,
+      translate 0.25s;
+    animation: lift-in 0.3s 0.14s both;
+  }
+  .chat-orb:after {
+    filter: blur(5px);
+  }
+}
+@media (max-width: 700px) {
+  header.scrolled ~ .chat-orb:not(.expanded) {
+    width: 56px;
+    bottom: max(24px, env(safe-area-inset-bottom));
+    right: 5.6vw;
+    scale: 0.82;
+    translate: calc(5.6vw - 5px) 16px;
   }
 }

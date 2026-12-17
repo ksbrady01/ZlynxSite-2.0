@@ -439,88 +439,119 @@ export default function Site({ section }: { section: string }) {
   useGSAP(
     () => {
       const media = gsap.matchMedia();
-      media.add("(prefers-reduced-motion: no-preference)", () => {
-        const parallax = (trigger: string, target: string, amount: number) => {
-          gsap.to(target, {
-            yPercent: amount,
-            ease: "none",
-            scrollTrigger: {
-              trigger,
-              start: "top top",
-              end: "bottom top",
-              scrub: true,
-            },
+      // Touch scrolling stays native. Each block enters once without a scroll-driven timeline.
+      media.add(
+        "(prefers-reduced-motion: no-preference) and ((max-width: 880px) or (pointer: coarse))",
+        () => {
+          const observer = new IntersectionObserver((entries) => {
+            for (const entry of entries) {
+              if (!entry.isIntersecting) continue;
+              observer.unobserve(entry.target);
+              entry.target.animate(
+                [
+                  { opacity: 0, transform: "translate3d(0, 12px, 0)" },
+                  { opacity: 1, transform: "none" },
+                ],
+                { duration: 360, easing: "cubic-bezier(.2,.65,.32,1)" },
+              );
+            }
           });
-        };
-        if (home) {
-          parallax(".hero", ".hero-scene", 18);
-          parallax(".hero", ".light-trails", -20);
-          const hero = root.current!.querySelector<HTMLElement>(".hero")!;
-          const pointer = (e: PointerEvent) => {
-            if (e.pointerType !== "mouse") return;
-            hero.style.setProperty("--spot-x", e.clientX + "px");
-            hero.style.setProperty("--spot-y", e.clientY + "px");
+          root.current?.querySelectorAll("[data-reveal]").forEach((el) => {
+            if (el.getBoundingClientRect().top > window.innerHeight)
+              observer.observe(el);
+          });
+          return () => observer.disconnect();
+        },
+      );
+      media.add(
+        "(prefers-reduced-motion: no-preference) and (min-width: 881px) and (pointer: fine)",
+        () => {
+          const parallax = (
+            trigger: string,
+            target: string,
+            amount: number,
+          ) => {
+            gsap.to(target, {
+              yPercent: amount,
+              ease: "none",
+              scrollTrigger: {
+                trigger,
+                start: "top top",
+                end: "bottom top",
+                scrub: true,
+              },
+            });
           };
-          hero.onpointermove = pointer;
-          gsap.to(".hero-copy", {
-            yPercent: -10,
-            opacity: 0,
-            ease: "none",
-            scrollTrigger: {
-              trigger: ".hero",
-              start: "40% top",
-              end: "85% top",
-              scrub: true,
-            },
-          });
-        } else parallax(".cover", ".cover img", 22);
-        gsap.utils.toArray<HTMLElement>("[data-reveal]").forEach((el) => {
-          gsap.from(el, {
-            y: 42,
-            opacity: 0,
-            duration: 0.78,
-            ease: "power3.out",
-            scrollTrigger: { trigger: el, start: "top 94%", once: true },
-          });
-        });
-        gsap.utils
-          .toArray<HTMLElement>(".service-image,.about-photo")
-          .forEach((el) => {
+          if (home) {
+            parallax(".hero", ".hero-scene", 18);
+            parallax(".hero", ".light-trails", -20);
+            const hero = root.current!.querySelector<HTMLElement>(".hero")!;
+            const pointer = (e: PointerEvent) => {
+              if (e.pointerType !== "mouse") return;
+              hero.style.setProperty("--spot-x", e.clientX + "px");
+              hero.style.setProperty("--spot-y", e.clientY + "px");
+            };
+            hero.onpointermove = pointer;
+            gsap.to(".hero-copy", {
+              yPercent: -10,
+              opacity: 0,
+              ease: "none",
+              scrollTrigger: {
+                trigger: ".hero",
+                start: "40% top",
+                end: "85% top",
+                scrub: true,
+              },
+            });
+          } else parallax(".cover", ".cover img", 22);
+          gsap.utils.toArray<HTMLElement>("[data-reveal]").forEach((el) => {
             gsap.from(el, {
-              clipPath: "inset(12% 14% 12% 14% round 20%)",
-              ease: "power2.out",
-              duration: 1.25,
-              scrollTrigger: { trigger: el, start: "top 90%", once: true },
+              y: 42,
+              opacity: 0,
+              duration: 0.78,
+              ease: "power3.out",
+              scrollTrigger: { trigger: el, start: "top 94%", once: true },
             });
           });
-        gsap.utils.toArray<HTMLElement>(".service-row").forEach((el, i) => {
-          gsap.from(el, {
-            x: 26,
-            opacity: 0,
-            duration: 0.6,
-            delay: i * 0.08,
-            scrollTrigger: { trigger: el, start: "top 96%", once: true },
+          gsap.utils
+            .toArray<HTMLElement>(".service-image,.about-photo")
+            .forEach((el) => {
+              gsap.from(el, {
+                clipPath: "inset(12% 14% 12% 14% round 20%)",
+                ease: "power2.out",
+                duration: 1.25,
+                scrollTrigger: { trigger: el, start: "top 90%", once: true },
+              });
+            });
+          gsap.utils.toArray<HTMLElement>(".service-row").forEach((el, i) => {
+            gsap.from(el, {
+              x: 26,
+              opacity: 0,
+              duration: 0.6,
+              delay: i * 0.08,
+              scrollTrigger: { trigger: el, start: "top 96%", once: true },
+            });
           });
-        });
-        if (root.current?.querySelector(".z-line")) {
-          gsap.from(".z-line", {
-            strokeDasharray: 1,
-            strokeDashoffset: 1,
-            stagger: 0.04,
-            ease: "none",
-            scrollTrigger: {
-              trigger: "#solutions",
-              start: "top 90%",
-              end: "bottom 40%",
-              scrub: 0.5,
-            },
-          });
-        }
-        const hero = root.current?.querySelector<HTMLElement>(".hero");
-        return () => {
-          if (hero) hero.onpointermove = null;
-        };
-      });
+          if (root.current?.querySelector(".z-line")) {
+            gsap.from(".z-line", {
+              strokeDasharray: 1,
+              strokeDashoffset: 1,
+              stagger: 0.04,
+              ease: "none",
+              scrollTrigger: {
+                trigger: "#solutions",
+                start: "top 90%",
+                end: "bottom 40%",
+                scrub: 0.5,
+              },
+            });
+          }
+          const hero = root.current?.querySelector<HTMLElement>(".hero");
+          return () => {
+            if (hero) hero.onpointermove = null;
+          };
+        },
+      );
       return () => media.revert();
     },
     { scope: root },
