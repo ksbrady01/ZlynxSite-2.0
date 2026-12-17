@@ -54,9 +54,17 @@ export async function POST(request: Request) {
       });
       if (!result.ok) return fail(502);
     } else {
+      const storage = process.env.DATA_DIR;
       const directory = path.resolve(
-        /*turbopackIgnore: true*/ process.env.INQUIRY_DIR || ".data",
+        /*turbopackIgnore: true*/ process.env.INQUIRY_DIR ||
+          (storage ? path.join(storage, "zlynx-inquiries") : ".data"),
       );
+      const publicRoot = path.resolve(process.cwd(), "public");
+      if (
+        directory === publicRoot ||
+        directory.startsWith(publicRoot + path.sep)
+      )
+        return fail(503);
       await mkdir(directory, { recursive: true, mode: 0o700 });
       await appendFile(path.join(directory, "inquiries.ndjson"), body + "\n", {
         mode: 0o600,

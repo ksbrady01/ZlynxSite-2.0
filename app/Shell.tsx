@@ -66,16 +66,18 @@ function Intro({ finish }: { finish: () => void }) {
       }
       const t = gsap.timeline({ onComplete: finish });
       if (matchMedia(lightMotion).matches) {
-        t.from(
-          ".intro-photo:not(:first-child)",
-          {
-            opacity: 0,
-            duration: 0.38,
-            stagger: 0.64,
-            ease: "power1.inOut",
-          },
-          0.52,
-        )
+        // Give the first frame time to paint and the three stills time to decode.
+        t.delay(0.12)
+          .from(
+            ".intro-photo:not(:first-child)",
+            {
+              opacity: 0,
+              duration: 0.38,
+              stagger: 0.64,
+              ease: "power1.inOut",
+            },
+            0.52,
+          )
           .from(".logo", { opacity: 0, y: 8, duration: 0.38 }, 0)
           .from(
             ".intro-word",
@@ -202,7 +204,9 @@ export default function Shell({ children }: { children: ReactNode }) {
   const [menuScene, setMenuScene] = useState<number | null>(null);
   const readBar = useRef<HTMLSpanElement>(null);
   const lightCurtain = useRef(false);
-  const [intro, setIntro] = useState(false);
+  const [intro, setIntro] = useState<boolean | null>(
+    path === "/" ? null : false,
+  );
   const [scrolled, setScrolled] = useState(false);
   const curtain = useRef<HTMLDivElement>(null);
   const busy = useRef(false);
@@ -227,18 +231,25 @@ export default function Shell({ children }: { children: ReactNode }) {
     desktop.addEventListener("change", resize);
     const observer = new ResizeObserver(onScroll);
     observer.observe(document.body);
-    try {
-      if (
-        location.pathname === "/" &&
-        !location.hash &&
-        !sessionStorage.getItem("zlynxIntro") &&
-        !matchMedia("(prefers-reduced-motion: reduce)").matches
-      ) {
-        sessionStorage.setItem("zlynxIntro", "yes");
-        requestAnimationFrame(() => setIntro(true));
+    const frame = requestAnimationFrame(() => {
+      let play = false;
+      try {
+        if (
+          location.pathname === "/" &&
+          !location.hash &&
+          !sessionStorage.getItem("zlynxIntro") &&
+          !matchMedia("(prefers-reduced-motion: reduce)").matches
+        ) {
+          sessionStorage.setItem("zlynxIntro", "yes");
+          play = true;
+        }
+      } catch {
+        // Browsers with storage disabled skip the automatic intro.
       }
-    } catch {}
+      setIntro(play);
+    });
     return () => {
+      cancelAnimationFrame(frame);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
       desktop.removeEventListener("change", resize);
@@ -271,18 +282,34 @@ export default function Shell({ children }: { children: ReactNode }) {
   );
 
   function navigate(href: string, e: { preventDefault: () => void }) {
-    menu.current?.close();
     if (path === href) {
+      menu.current?.close();
       e.preventDefault();
       window.scrollTo({ top: 0 });
       return;
     }
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      menu.current?.close();
+      return;
+    }
     e.preventDefault();
     if (busy.current) return;
     busy.current = true;
     lightCurtain.current = matchMedia(lightMotion).matches;
     if (lightCurtain.current) {
+      // Slide the drawer off over the incoming logo, keeping the old page covered.
+      const drawer = menu.current;
+      if (drawer?.open) {
+        gsap.to(drawer, {
+          xPercent: 100,
+          duration: 0.21,
+          ease: "power2.in",
+          onComplete: () => {
+            drawer.close();
+            gsap.set(drawer, { clearProps: "transform" });
+          },
+        });
+      }
       gsap
         .timeline({ onComplete: () => router.push(href, { scroll: false }) })
         .fromTo(
@@ -331,11 +358,16 @@ export default function Shell({ children }: { children: ReactNode }) {
   }
   return (
     <>
+      {intro === null && (
+        <div className="intro-boot" aria-hidden>
+          <div className="intro-tint absolute inset-0" />
+        </div>
+      )}
       {intro && <Intro finish={() => setIntro(false)} />}
       <div className="curtain" aria-hidden ref={curtain}>
         <Logo />
       </div>
-      <div inert={intro}>
+      <div inert={!!intro}>
         <header className={scrolled ? "scrolled" : ""}>
           <span aria-hidden className="read-bar" ref={readBar} />
           <div className="wrap flex h-full items-center justify-between">

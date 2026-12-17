@@ -6,9 +6,18 @@ Next.js App Router, TypeScript, Tailwind CSS 4, GSAP and ScrollTrigger. The site
 
 Use Node 22 or 24 with npm. Install dependencies with `npm ci`. Run `npm run dev` for local development. Use `npm run lint`, `npm run build` and then `npm start` for a production build. A Node server is required for the inquiry endpoint.
 
+## SiteGround deployment
+
+1. In the SiteGround Client Area, open Websites → Node.js Projects → New Project. Use **Import Git repository** and grant the SiteGround app access to `ksbrady01/ZlynxSite-2.0` to enable automatic deployments from `main`. **Deploy a public repository** with `https://github.com/ksbrady01/ZlynxSite-2.0` is available for a one-time deployment.
+2. Choose the Next.js preset, repository root, Node 24, npm, **Use lock file from repository** and `npm run build`. The start script is `npm start`. The repository includes the CPU model and skips the optional Linux CUDA download.
+3. Check that the host's `DATA_DIR` points to private storage that survives deployments. Supply `INQUIRY_DIR` or `INQUIRY_WEBHOOK_URL` to override it. Configure these in the project's environment settings. Do not commit credentials or inquiry records.
+4. Deploy to the temporary domain first. Check the menu, intro, assistant and both form paths. Verify test submissions reach the chosen destination and survive a redeploy before switching the production domain. Confirm a backup of the current site and check the legacy HTML redirects.
+
+See [SiteGround setup](https://www.siteground.com/kb/create-node-js-project) and [build settings](https://www.siteground.com/kb/node-js-build-settings).
+
 ## Inquiries
 
-The service and employment forms POST to `/api/inquiries`. By default the server appends each accepted record to `.data/inquiries.ndjson`. For a self-hosted server, set `INQUIRY_DIR` to a private, writable, persistent directory outside the public tree. Restrict access to the people handling inquiries. The local file does not send notifications.
+The service and employment forms POST to `/api/inquiries`. With the SiteGround `DATA_DIR` environment variable, the server appends accepted records to `$DATA_DIR/zlynx-inquiries/inquiries.ndjson`. Local development defaults to `.data/inquiries.ndjson`. For a self-hosted server, set `INQUIRY_DIR` to a private, writable, persistent directory outside the public tree. Restrict access to the people handling inquiries. The local file does not send notifications.
 
 For hosted deployments with ephemeral storage, set `INQUIRY_WEBHOOK_URL` on the server to a trusted HTTPS endpoint. This replaces local storage. The receiver must accept a JSON object with id, created, kind, name, email, topic and message, and return HTTP 2xx within eight seconds. Keep the URL private. Test receipt before launch. Configure rate limits, retention and your privacy notice for production.
 
